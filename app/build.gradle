@@ -1,0 +1,13 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "io.github.khys.weatherwidget"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.khys.weatherwidget"
+        minSdk 26
+        targetSdk 36
+        versionCode 17
+        versionName "0.6.0"
+    }
+}

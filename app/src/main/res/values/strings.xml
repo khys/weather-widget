@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">傘と服装</string>
+    <string name="widget_description">今日は長傘か折りたたみ傘か、何を着ていくかが一目で分かります</string>
+</resources>

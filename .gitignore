@@ -1,0 +1,7 @@
+build-manual/
+build-aab/
+*.apk
+*.aab
+*.idsig
+preview/
+play-declarations.md
