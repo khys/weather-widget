@@ -191,9 +191,12 @@ public final class Draw {
             maxApp = Math.max(maxApp, hr.apparent);
         }
         if (minApp == 99) return;
-        minApp -= 2; maxApp += 2;
-        // Rainfall scale anchored at the 1mm/h long-umbrella threshold.
-        double precipTop = Math.max(1.25, maxPrecip * 1.2);
+        // Fixed scales so heights compare across days: rainfall
+        // 0-5mm/h (1mm/h line at 20% height), temperature a 20°C
+        // window aligned to 5°C steps (see WeatherLogic).
+        double precipTop = WeatherLogic.precipTop();
+        double[] tempWin = WeatherLogic.tempWindow(minApp, maxApp);
+        double tempLo = tempWin[0], tempHi = tempWin[1];
 
         float legendH = h * 0.16f;
         float labelH = h * 0.18f;
@@ -237,6 +240,33 @@ public final class Draw {
         thresh.setPathEffect(new android.graphics.DashPathEffect(
                 new float[]{h * 0.035f, h * 0.025f}, 0));
         c.drawLine(x, threshY, x + w, threshY, thresh);
+
+        // --- clothing-stage boundary grid (5/10/15/20/25°C inside the
+        // window): faint dotted, no labels, thinner than the 1mm/h line
+        Paint grid = paint(0xFFE8DCCB, Math.max(1f, h * 0.006f));
+        grid.setPathEffect(new android.graphics.DashPathEffect(
+                new float[]{h * 0.012f, h * 0.018f}, 0));
+        for (double b = 5; b <= 25; b += 5) {
+            if (b <= tempLo || b >= tempHi) continue;
+            float gy = plotBottom
+                    - (float) ((b - tempLo) / (tempHi - tempLo)) * plotH;
+            c.drawLine(x, gy, x + w, gy, grid);
+        }
+
+        // --- temperature axis ends, small grey at the left edge ---
+        Paint axis = fill(GREY);
+        axis.setTextSize(textSize * 0.72f);
+        axis.setFakeBoldText(true);
+        Paint axisHalo = paint(0xFFFFFFFF, textSize * 0.24f);
+        axisHalo.setTextSize(textSize * 0.72f);
+        axisHalo.setFakeBoldText(true);
+        axisHalo.setStyle(Paint.Style.STROKE);
+        String hiText = Math.round(tempHi) + "℃";
+        String loText = Math.round(tempLo) + "℃";
+        c.drawText(hiText, x, plotTop + textSize * 0.72f, axisHalo);
+        c.drawText(hiText, x, plotTop + textSize * 0.72f, axis);
+        c.drawText(loText, x, plotBottom - textSize * 0.18f, axisHalo);
+        c.drawText(loText, x, plotBottom - textSize * 0.18f, axis);
 
         // --- departure / return markers with labels ---
         Paint marker = paint(0xFFF0B27A, Math.max(1.5f, h * 0.010f));
@@ -285,7 +315,8 @@ public final class Draw {
         // --- rainfall bars ---
         for (int i = 0; i < n; i++) {
             if (hs[i] == null || hs[i].precip <= 0) continue;
-            float bh = (float) (hs[i].precip / precipTop) * plotH;
+            float bh = (float) WeatherLogic.precipBarFraction(hs[i].precip)
+                    * plotH;
             float bx = x + slot * i + slot * 0.16f;
             c.drawRect(bx, plotBottom - bh, bx + slot * 0.68f, plotBottom, fill(BLUE));
         }
@@ -299,8 +330,8 @@ public final class Draw {
         for (int i = 0; i < n; i++) {
             if (hs[i] == null) continue;
             pxs[i] = x + slot * (i + 0.5f);
-            pys[i] = plotBottom - (float) ((hs[i].apparent - minApp)
-                    / (maxApp - minApp)) * plotH * 0.78f - plotH * 0.06f;
+            pys[i] = plotBottom - (float) ((hs[i].apparent - tempLo)
+                    / (tempHi - tempLo)) * plotH;
             if (!started) { path.moveTo(pxs[i], pys[i]); started = true; }
             else path.lineTo(pxs[i], pys[i]);
         }
@@ -349,7 +380,8 @@ public final class Draw {
                         if (hs[i] == null) continue;
                         // rain bar reaching into the band
                         float barTop = plotBottom
-                                - (float) (hs[i].precip / precipTop) * plotH;
+                                - (float) WeatherLogic.precipBarFraction(
+                                        hs[i].precip) * plotH;
                         if (hs[i].precip > 0 && barTop < bandBottom) {
                             score += 2f + (float) hs[i].precip;
                         }

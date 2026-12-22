@@ -129,6 +129,42 @@ public class WeatherLogicTest {
                 WeatherLogic.nowUmbrella(true, 1.5, dry)
                         == WeatherLogic.UMBRELLA_LONG);
 
+        // Graph scales: rainfall axis fixed at 5mm/h, bars clip.
+        check("precipTop fixed 5", WeatherLogic.precipTop() == 5.0);
+        check("bar 1mm = 20%",
+                WeatherLogic.precipBarFraction(1.0) == 0.2);
+        check("bar 2.5mm = 50%",
+                WeatherLogic.precipBarFraction(2.5) == 0.5);
+        check("bar over axis clips",
+                WeatherLogic.precipBarFraction(12.0) == 1.0);
+        check("bar negative clamps",
+                WeatherLogic.precipBarFraction(-1.0) == 0.0);
+
+        // Temperature window: 20°C wide, 5-aligned, contains range.
+        double[] win = WeatherLogic.tempWindow(3, 12);
+        check("window winter 20 wide",
+                win[1] - win[0] == 20 && win[0] <= 3 && win[1] >= 12
+                        && win[0] % 5 == 0);
+        win = WeatherLogic.tempWindow(-3, 8);
+        check("window below zero", win[0] == -5 && win[1] == 15);
+        win = WeatherLogic.tempWindow(16, 33);
+        check("window summer", win[0] == 15 && win[1] == 35);
+        win = WeatherLogic.tempWindow(5, 15);
+        check("window exact fit", win[0] == 0 && win[1] == 20);
+        win = WeatherLogic.tempWindow(15, 15);
+        check("window flat day centred", win[0] == 5 && win[1] == 25);
+        // Range over 20°C widens by 5°C steps.
+        win = WeatherLogic.tempWindow(2, 24);
+        check("window widened 25",
+                win[1] - win[0] == 25 && win[0] <= 2 && win[1] >= 24);
+        win = WeatherLogic.tempWindow(-8, 24);
+        check("window widened 35",
+                win[1] - win[0] == 35 && win[0] <= -8 && win[1] >= 24);
+        // Exactly 20°C but not 5-aligned cannot fit a 20 window.
+        win = WeatherLogic.tempWindow(14, 34);
+        check("window unaligned 20 widens",
+                win[1] - win[0] == 25 && win[0] <= 14 && win[1] >= 34);
+
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

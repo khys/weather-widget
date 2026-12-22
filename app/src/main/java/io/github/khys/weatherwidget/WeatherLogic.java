@@ -90,6 +90,38 @@ public final class WeatherLogic {
         }
     }
 
+    // --- Graph scales (fixed so bar/line heights are comparable
+    // across days at a glance) ---
+
+    /** Rainfall axis top, fixed at 5mm/h. Heavier rain clips at the
+     * top of the plot; the numeric max label still shows the value. */
+    public static double precipTop() {
+        return 5.0;
+    }
+
+    /** Bar height as a fraction of the plot, clipped to the axis. */
+    public static double precipBarFraction(double precip) {
+        return Math.max(0, Math.min(precip, precipTop())) / precipTop();
+    }
+
+    /** Apparent-temperature axis window {lo, hi}: 20°C wide, aligned
+     * to 5°C steps, containing [min, max] and roughly centred on it.
+     * Widens by 5°C steps only when the range cannot fit (range over
+     * 20°C, or exactly 20°C but not 5-aligned). */
+    public static double[] tempWindow(double min, double max) {
+        if (max < min) { double t = min; min = max; max = t; }
+        for (double width = 20; ; width += 5) {
+            double loMin = Math.ceil((max - width) / 5) * 5;
+            double loMax = Math.floor(min / 5) * 5;
+            if (loMin <= loMax) {
+                double ideal = (min + max - width) / 2;
+                double lo = Math.round(ideal / 5) * 5;
+                lo = Math.max(loMin, Math.min(loMax, lo));
+                return new double[]{lo, lo + width};
+            }
+        }
+    }
+
     /** Clothing stage 0..5 from apparent temperature. */
     public static int clothingStage(double apparent) {
         if (apparent < 5) return 0;   // ダウン

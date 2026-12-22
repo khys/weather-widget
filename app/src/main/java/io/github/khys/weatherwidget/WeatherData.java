@@ -92,7 +92,7 @@ public final class WeatherData {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(10000);
-        c.setRequestProperty("User-Agent", "WeatherWidget/0.6.0");
+        c.setRequestProperty("User-Agent", "WeatherWidget/0.6.1");
         StringBuilder sb = new StringBuilder();
         try (BufferedReader r = new BufferedReader(
                 new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {

@@ -17,9 +17,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** On-device event/crash log plus the shareable report text.
- * The report never contains coordinates or place names; it is only
- * sent when the user taps the report button and picks a destination. */
+/** On-device event/crash log plus the report text.
+ * The report never contains coordinates or place names. It is sent
+ * to Firestore when the user taps the report button, and a recorded
+ * crash is sent automatically on the next launch (ReportDispatch). */
 public final class ReportLog {
     private static final String EVENTS = "events.log";
     private static final String CRASH = "crash.log";
@@ -62,8 +63,22 @@ public final class ReportLog {
                 text = text.substring(text.length() - MAX_CRASH_CHARS);
             }
             write(ctx, CRASH, text);
+            ReportDispatch.markCrashPending(ctx);
         } catch (Exception ignored) {
         }
+    }
+
+    public static boolean hasCrash(Context ctx) {
+        return !read(ctx, CRASH).isEmpty();
+    }
+
+    /** 送信成功後に呼ぶ。本文にクラッシュ記録が含まれていた前提。 */
+    public static synchronized void clearCrash(Context ctx) {
+        try {
+            write(ctx, CRASH, "");
+        } catch (Exception ignored) {
+        }
+        ReportDispatch.clearCrashPending(ctx);
     }
 
     private static String read(Context ctx, String name) {

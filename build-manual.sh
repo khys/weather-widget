@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gradleを使わず Android SDK build-tools だけで APK を作るスクリプト
-# バージョン: versionCode 17 / versionName 0.6.0 (AndroidManifest / build-aab.sh と合わせて変更すること)
+# バージョン: versionCode 18 / versionName 0.6.1 (AndroidManifest / build-aab.sh と合わせて変更すること)
 set -e
 cd "$(dirname "$0")"
 TC="${ANDROID_TOOLCHAIN:-$HOME/workspace/android-toolchain}"
@@ -14,7 +14,7 @@ echo "[1/6] aapt2 compile"
 aapt2 compile --dir app/src/main/res -o "$OUT/res.zip"
 echo "[2/6] aapt2 link"
 aapt2 link -o "$OUT/unsigned.apk" -I "$AJAR" --manifest app/src/main/AndroidManifest.xml \
-  --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 36 --version-code 17 --version-name 0.6.0 "$OUT/res.zip"
+  --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 36 --version-code 18 --version-name 0.6.1 "$OUT/res.zip"
 echo "[3/6] javac"
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 javac -encoding UTF-8 -source 8 -target 8 -cp "$AJAR" -d "$OUT/classes" @"$OUT/sources.txt" 2>/dev/null || \

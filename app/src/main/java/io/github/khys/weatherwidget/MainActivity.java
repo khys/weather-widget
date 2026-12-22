@@ -57,7 +57,19 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         buildSettings(); // permission states may have changed
+        buildDiagCard();
+        // クラッシュ自動送信が画面表示中に終わったら状態行を更新する
+        ReportDispatch.setUiListener(diagListener);
     }
+
+    @Override
+    protected void onPause() {
+        ReportDispatch.clearUiListener(diagListener);
+        super.onPause();
+    }
+
+    private final ReportDispatch.Done diagListener =
+            (ok, message) -> runOnUiThread(this::buildDiagCard);
 
     // ---------- UI construction ----------
 
@@ -111,6 +123,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout settingsCard;
     private LinearLayout judgeCard;
+    private LinearLayout diagCard;
     private TextView footerText;
 
     private void buildUi() {
@@ -191,6 +204,10 @@ public class MainActivity extends Activity {
         root.addView(settingsCard);
         buildSettings();
 
+        diagCard = card();
+        root.addView(diagCard);
+        buildDiagCard();
+
         footerText = text("", 12, Draw.GREY, false);
         TextView footer = footerText;
         updateFooter();
@@ -269,21 +286,69 @@ public class MainActivity extends Activity {
                 "追加できない場合は、ホーム画面の長押し→ウィジェット→「傘と服装」から追加してください。",
                 12, Draw.GREY, false));
 
-        Button reportBtn = button("レポートを送信", false);
-        reportBtn.setOnClickListener(v -> sendReport());
-        settingsCard.addView(reportBtn);
-        settingsCard.addView(text(
-                "不具合の連絡用に、アプリの状態とログを共有します。"
-                + "正確な位置情報や地名は含みません。",
-                12, Draw.GREY, false));
     }
 
-    private void sendReport() {
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_SUBJECT, "傘と服装 レポート");
-        i.putExtra(Intent.EXTRA_TEXT, ReportLog.buildReport(this));
-        startActivity(Intent.createChooser(i, "レポートを送信"));
+    // ---------- 診断カード（レポート送信） ----------
+
+    private void buildDiagCard() {
+        if (diagCard == null) return;
+        diagCard.removeAllViews();
+        diagCard.addView(text("診断", 17, Draw.NAVY, true));
+        diagCard.addView(text(
+                "不具合の連絡用に、アプリの状態とログを送信します。"
+                + "正確な位置情報や地名は含みません。",
+                12, Draw.GREY, false));
+        TextView status = text(
+                ReportDispatch.statusLine(this, ReportLog.hasCrash(this)),
+                13, Draw.NAVY, false);
+        status.setPadding(0, dp(8), 0, dp(2));
+        status.setLineSpacing(0, 1.35f);
+        diagCard.addView(status);
+
+        Button reportBtn = button("レポートを送信", false);
+        reportBtn.setOnClickListener(v ->
+                startSend("manual", ReportLog.buildReport(this)));
+        diagCard.addView(reportBtn);
+
+        boolean unsentCrash =
+                ReportDispatch.hasUnsentCrash(this, ReportLog.hasCrash(this));
+        if (ReportDispatch.hasPending(this) || unsentCrash) {
+            Button resendBtn = button("再送", false);
+            resendBtn.setOnClickListener(v -> {
+                if (ReportDispatch.hasPending(this)) {
+                    boolean started = ReportDispatch.resendPending(
+                            this, sendDone("resend"));
+                    if (started) {
+                        Toast.makeText(this, "送信中…", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "送信中です", Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    // 再送待ち本文が無い未送信クラッシュは今の本文で送る
+                    startSend("crash", ReportLog.buildReport(this));
+                }
+            });
+            diagCard.addView(resendBtn);
+        }
+    }
+
+    private void startSend(String kind, String body) {
+        boolean started = ReportDispatch.send(this, kind, body, sendDone(kind));
+        Toast.makeText(this, started ? "送信中…" : "送信中です",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private ReportDispatch.Done sendDone(String kind) {
+        android.content.Context app = getApplicationContext();
+        return (ok, message) -> {
+            if (ok) ReportLog.clearCrash(app);
+            ReportLog.log(app, "report send kind=" + kind + " "
+                    + (ok ? "ok" : "failed: " + message));
+            runOnUiThread(() -> {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                buildDiagCard();
+            });
+        };
     }
 
     private void requestPinWidget() {
@@ -316,7 +381,7 @@ public class MainActivity extends Activity {
                 + WeatherData.returnFrom(this) + "〜" + WeatherData.returnTo(this)
                 + "時の体感温度で服装を判定します。\n"
                 + "傘は雨量と突風で判定し、降水確率だけでは決めません。\n"
-                + "データ：Open-Meteo（無料・アカウント不要）／ v0.6.0");
+                + "データ：Open-Meteo（無料・アカウント不要）／ v0.6.1");
     }
 
     private EditText input(String hint, boolean numeric) {
