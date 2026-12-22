@@ -37,6 +37,12 @@ jobs:
       - name: Run JVM tests
         run: bash tests/run-tests.sh
 
+      # アイコンPNGはリポジトリに入れていない（生成物）のでCIで生成する
+      - name: Generate icons
+        run: |
+          pip install --quiet pillow
+          python3 tools/make-icons.py
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
