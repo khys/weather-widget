@@ -2,7 +2,7 @@
 # Play Console 内部テスト用 AAB を手作業で作るスクリプト。
 # 先に build-manual.sh を実行して dex とコンパイル済みリソースを用意すること。
 # 生成物: WeatherWidget.aab（統一鍵で署名。Play ではアップロード鍵として使う想定）
-# バージョン: versionCode 18 / versionName 0.6.1 (AndroidManifest / build-manual.sh と合わせて変更)
+# バージョン: versionCode 20 / versionName 0.6.3 (AndroidManifest / build-manual.sh と合わせて変更)
 set -e
 cd "$(dirname "$0")"
 TC="${ANDROID_TOOLCHAIN:-$HOME/workspace/android-toolchain}"
@@ -29,7 +29,7 @@ echo "[1/4] aapt2 link (proto format)"
 aapt2 link --proto-format -o "$AAB_OUT/proto.apk" -I "$AJAR" \
   --manifest app/src/main/AndroidManifest.xml \
   --min-sdk-version 26 --target-sdk-version 36 \
-  --version-code 18 --version-name 0.6.1 --auto-add-overlay \
+  --version-code 20 --version-name 0.6.3 --auto-add-overlay \
   "$OUT/res.zip"
 
 echo "[2/4] assemble base module"

@@ -381,7 +381,7 @@ public class MainActivity extends Activity {
                 + WeatherData.returnFrom(this) + "〜" + WeatherData.returnTo(this)
                 + "時の体感温度で服装を判定します。\n"
                 + "傘は雨量と突風で判定し、降水確率だけでは決めません。\n"
-                + "データ：Open-Meteo（無料・アカウント不要）／ v0.6.1");
+                + "データ：Open-Meteo（無料・アカウント不要）／ v0.6.3");
     }
 
     private EditText input(String hint, boolean numeric) {

@@ -83,7 +83,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                             WeatherData.departHour(ctx), WeatherData.returnFrom(ctx),
                             WeatherData.returnTo(ctx),
                             WeatherData.parseCurrent(json),
-                            WeatherData.nowHourFor(date));
+                            WeatherData.nowHourFor(date), true);
                 }
             } catch (Exception ignored) {
             }

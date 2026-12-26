@@ -165,6 +165,73 @@ public class WeatherLogicTest {
         check("window unaligned 20 widens",
                 win[1] - win[0] == 25 && win[0] <= 14 && win[1] >= 34);
 
+        // Label placement: overlap area and candidate choice.
+        check("overlap none", WeatherLogic.boxOverlap(
+                new double[]{0, 0, 10, 10}, new double[]{10, 0, 20, 10}) == 0);
+        check("overlap partial", WeatherLogic.boxOverlap(
+                new double[]{0, 0, 10, 10}, new double[]{5, 5, 15, 15}) == 25);
+        // Preferred spot blocked by the axis label -> next row wins.
+        double[][] cand = {{0, 0, 20, 10}, {0, 12, 20, 22}, {30, 0, 50, 10}};
+        double[][] obs = {{0, 0, 15, 10}};
+        check("choose avoids obstacle", WeatherLogic.chooseLabel(cand, obs,
+                new double[]{0, 4, 1.3}) == 2);
+        // Worst case: now == departure, both marker labels and the
+        // axis label crowd the top-left; sequential placement must
+        // end with no overlaps.
+        java.util.List<double[]> placed = new java.util.ArrayList<>();
+        placed.add(new double[]{0, 0, 18, 10}); // axis 15℃
+        for (int label = 0; label < 3; label++) {
+            double[][] cs = new double[6][];
+            double[] pen = new double[6];
+            int k = 0;
+            for (int row = 0; row < 3; row++) {
+                for (int off = 0; off < 2; off++) {
+                    cs[k] = new double[]{10 + off * 22, row * 12,
+                            30 + off * 22, row * 12 + 10};
+                    pen[k] = row * 4 + off * 1.3;
+                    k++;
+                }
+            }
+            int best = WeatherLogic.chooseLabel(cs,
+                    placed.toArray(new double[0][]), pen);
+            for (double[] o : placed) {
+                check("crowded labels no overlap",
+                        WeatherLogic.boxOverlap(cs[best], o) == 0);
+            }
+            placed.add(cs[best]);
+        }
+        // Temperature value at the return marker: above collides with
+        // the 帰宅 label, shifted candidate is chosen.
+        double[][] vcand = {{80, 0, 100, 10}, {102, 0, 122, 10},
+                {80, 30, 100, 40}};
+        check("value shifts off marker", WeatherLogic.chooseLabel(vcand,
+                new double[][]{{78, 0, 102, 10}},
+                new double[]{0, 1, 2}) == 1);
+
+        // Tomorrow rain-hours text: discrete hours, ranges, none.
+        List<Hour> rh = new ArrayList<>();
+        for (int h = 0; h < 24; h++) {
+            double p = (h == 8 || h == 20) ? 0.3 : 0;
+            rh.add(new Hour("2026-12-24", h, 5, p, 0, 5));
+        }
+        check("rain hours discrete",
+                WeatherLogic.rainHoursText(rh, "2026-12-24", 8, 21)
+                        .equals("8時、20時ごろ"));
+        List<Hour> rh2 = new ArrayList<>();
+        for (int h = 0; h < 24; h++) {
+            double p = (h >= 17 && h <= 21) ? 1.0 : 0;
+            rh2.add(new Hour("2026-12-24", h, 5, p, 0, 5));
+        }
+        check("rain hours range",
+                WeatherLogic.rainHoursText(rh2, "2026-12-24", 8, 21)
+                        .equals("17時〜21時ごろ"));
+        check("rain hours none",
+                WeatherLogic.rainHoursText(day(8, 6, -1, 0, 0, 5),
+                        "2026-12-14", 8, 21).isEmpty());
+        check("rain hours outside window ignored",
+                WeatherLogic.rainHoursText(rh, "2026-12-24", 9, 19)
+                        .isEmpty());
+
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

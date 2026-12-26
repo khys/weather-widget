@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:textColor="#6B7684"
+        android:textColor="#A8B0BC"
         android:textSize="14sp"
         android:visibility="gone" />
 </FrameLayout>

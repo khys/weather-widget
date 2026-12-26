@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- versionCode 18 / versionName 0.6.1 — keep in sync with build-manual.sh / build-aab.sh -->
+<!-- versionCode 20 / versionName 0.6.3 — keep in sync with build-manual.sh / build-aab.sh -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.khys.weatherwidget">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

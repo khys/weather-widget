@@ -122,6 +122,39 @@ public final class WeatherLogic {
         }
     }
 
+    // --- Graph label placement (collision avoidance) ---
+    // Boxes are {left, top, right, bottom} in plot coordinates.
+
+    /** Overlap area of two boxes, 0 when they do not overlap. */
+    public static double boxOverlap(double[] a, double[] b) {
+        double w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+        double h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        return (w > 0 && h > 0) ? w * h : 0;
+    }
+
+    /** Index of the candidate box with the least total overlap against
+     * the obstacle boxes; ties (and near-ties) break toward the lower
+     * preference penalty, so callers list candidates best-first with
+     * small penalties for less-preferred spots. Overlap dominates:
+     * any real overlap outweighs any sane penalty. */
+    public static int chooseLabel(double[][] candidates,
+                                  double[][] obstacles,
+                                  double[] penalties) {
+        int best = 0;
+        double bestScore = Double.MAX_VALUE;
+        for (int i = 0; i < candidates.length; i++) {
+            double score = penalties[i];
+            for (double[] o : obstacles) {
+                score += boxOverlap(candidates[i], o) * 1000;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                best = i;
+            }
+        }
+        return best;
+    }
+
     /** Clothing stage 0..5 from apparent temperature. */
     public static int clothingStage(double apparent) {
         if (apparent < 5) return 0;   // ダウン
@@ -192,6 +225,43 @@ public final class WeatherLogic {
             d.umbrella = UMBRELLA_NONE;
         }
         return d;
+    }
+
+    /** Rainy hours (precip >= 0.1mm/h) in [fromHour, toHour] as
+     * compact ranges, e.g. "8時、20時ごろ" or "17〜21時ごろ".
+     * Empty string when no rain in the window. Display only; the
+     * umbrella judgment itself stays in decide(). */
+    public static String rainHoursText(List<Hour> hours, String date,
+                                       int fromHour, int toHour) {
+        StringBuilder sb = new StringBuilder();
+        int start = -1, prev = -1, ranges = 0;
+        for (int hr = fromHour; hr <= toHour + 1; hr++) {
+            boolean rainy = false;
+            if (hr <= toHour) {
+                for (Hour h : hours) {
+                    if (h.date.equals(date) && h.hour == hr) {
+                        rainy = h.precip >= 0.1;
+                        break;
+                    }
+                }
+            }
+            if (rainy && start < 0) {
+                start = hr;
+            } else if (!rainy && start >= 0) {
+                if (ranges == 3) {
+                    sb.append("など");
+                    return sb.toString();
+                }
+                if (ranges > 0) sb.append("、");
+                sb.append(start).append("時");
+                if (prev > start) sb.append("〜").append(prev).append("時");
+                ranges++;
+                start = -1;
+            }
+            if (rainy) prev = hr;
+        }
+        if (ranges == 0) return "";
+        return sb.append("ごろ").toString();
     }
 
     /** One-line human summary, e.g. for the morning notification. */
